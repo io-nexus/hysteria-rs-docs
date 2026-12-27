@@ -1,0 +1,32 @@
+:root {
+  --vp-c-brand-1: #007169;
+  --vp-c-brand-2: #005f59;
+  --vp-c-brand-3: #007169;
+  --vp-c-brand-soft: rgb(0 113 105 / 12%);
+  --vp-font-family-base: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --vp-home-hero-name-color: var(--vp-c-brand-1);
+}
+.dark {
+  --vp-c-brand-1: #69ded0;
+  --vp-c-brand-2: #35beb0;
+  --vp-c-brand-soft: rgb(105 222 208 / 12%);
+}
+.dark .VPButton.brand:hover { background: #00635e; }
+.VPHome .VPHero .image-src { width: 100%; max-width: 100%; max-height: 100%; }
+.VPHome .VPHero .image-container { width: min(100%, 500px); height: auto; aspect-ratio: 5/3; }
+.VPHome .VPHero .tagline { font-size: 19px; line-height: 1.65; }
+.vp-doc a { text-underline-offset: 4px; }
+@media (min-width: 960px) {
+  .VPHome .VPHero { padding-top: calc(var(--vp-nav-height) + 58px); padding-bottom: 60px; }
+  .VPHome .VPHero .main { width: 54%; }
+  .VPHome .VPHero .image { display: flex; }
+  .VPHome .VPHero .image-container { transform: none; align-self: center; }
+  .VPHome .VPHero .text { font-size: clamp(32px, 3.25vw, 44px); line-height: 1.35; }
+}
+@media (max-width: 959px) {
+  .VPHome .VPHero { padding-top: calc(var(--vp-nav-height) + 22px); padding-bottom: 40px; }
+  .VPHome .VPHero .image { margin: 0; }
+  .VPHome .VPHero .image-container { max-width: 360px; transform: none; margin: 0 auto 16px; }
+  .VPHome .VPHero .tagline { font-size: 17px; }
+  .VPHome .VPHero .text { font-size: clamp(22px, 5.8vw, 32px); }
+}

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 300" fill="none">
+  <title>Realms 协助两端交换地址，QUIC 数据直接在客户端和服务端之间传输</title>
+  <style>
+    svg { color: #163653; --traffic: #007169; --signal: #356497; --panel: #eff7fa; }
+    text { font: 600 19px 'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif; text-anchor: middle; fill: currentColor; }
+    .control { fill: var(--signal); font-size: 16px; }
+    @media (prefers-color-scheme: dark) { svg { color: #d0e2f6; --traffic: #69ded0; --signal: #93bce9; --panel: #263750; } }
+  </style>
+  <g stroke="var(--signal)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="4 8">
+    <path d="M73 172V92Q73 64 101 64H180M427 172V92Q427 64 399 64H320"/>
+  </g>
+  <rect x="171" y="33" width="158" height="62" rx="31" fill="var(--panel)" stroke="var(--signal)" stroke-width="2"/>
+  <text x="250" y="71">Realms</text>
+  <text class="control" x="250" y="122">交换候选地址</text>
+  <g stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" fill="var(--panel)">
+    <rect x="32" y="172" width="82" height="55" rx="7"/>
+    <path d="M18 227h110l-9 10H27z"/>
+    <rect x="386" y="169" width="82" height="30" rx="6"/>
+    <rect x="386" y="207" width="82" height="30" rx="6"/>
+    <path d="M399 184h14m-14 38h14M53 194l8 7-8 7m16 0h14"/>
+  </g>
+  <g stroke="var(--traffic)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M131 201h238m-10-9 10 9-10 9m-218 0-10-9 10-9"/>
+    <path d="M449 184h3m-3 38h3"/>
+  </g>
+  <text x="250" y="182" style="fill:var(--traffic)">QUIC 直传</text>
+  <text x="73" y="272">客户端</text><text x="427" y="272">服务端</text>
+</svg>

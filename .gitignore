@@ -1,0 +1,14 @@
+node_modules/
+.vitepress/cache/
+.vitepress/dist/
+.vitepress/.temp/
+.wrangler/
+.agents/
+temp/
+.env*
+*.invite
+*.key
+*.pem
+*.token
+*.log
+.DS_Store
