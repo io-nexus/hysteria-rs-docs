@@ -43,6 +43,7 @@ export default defineConfig({
       ] },
       { text: 'Rust 接入', items: [
         { text: '用 hy-link 建立连接', link: '/rust/overview' },
+        { text: '通过 SSH 配对与临时建连', link: '/rust/ssh' },
         { text: '复用应用信令通道', link: '/rust/signaling' },
         { text: 'QUIC 传输与诊断', link: '/rust/transport' }
       ] }

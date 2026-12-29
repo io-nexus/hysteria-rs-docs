@@ -2,6 +2,8 @@
 
 应用已经通过 WebSocket、HTTPS 长轮询或其他可信通道连接两端时，可以用 `hy_link::signaling` 交换地址。这个扩展替代 Realms 的会合步骤，不替代 STUN、设备配对或 QUIC 认证。两端都需要实现它，不能直接对接官方客户端。
 
+如果应用已有 SSH 登录，可让远端执行 `server setup --json --temporary`。配对完成后，`hy_link::bootstrap::Session` 就是可用的 `SignalChannel`，不必自己实现分帧或应答器。见 [SSH 临时建连示例](./ssh.md#example)。
+
 ## 哪些消息走原通道？
 
 1. 发起端通过 STUN 收集候选地址，发送一条 `offer`，其中包含会话 ID、设备 ID、时间、地址和本次打洞需要的临时信息。

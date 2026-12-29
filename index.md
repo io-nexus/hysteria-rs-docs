@@ -40,6 +40,7 @@ features:
 
 - **第一次使用**：准备好 `hysteria-rs` 命令后，先在[同一台电脑上传输 1 MiB](./guide/start.md)，再切换到两台设备。
 - **已有 Hysteria 2 服务**：查看[与官方 Go 版本互通](./network/interop.md)，确认连接方向、凭据格式与已验证的范围。
+- **想让 SSH 走 QUIC**：按 [eShell 操作指南](https://eshell.io.nexus/eshell/hysteria)临时试用或安装服务。自己开发 SSH 客户端时，参考[通过 SSH 配对与临时建连](./rust/ssh.md)。
 - **开发文件传输或远程桌面应用**：用 [hy-link 建立连接](./rust/overview.md)。已有可信消息通道时，还可以[复用应用信令](./rust/signaling.md)。
 
 这是 io.nexus 的独立 Rust 实现手册，不是 [Hysteria 官方文档](https://v2.hysteria.network/)。[文档仓库](https://github.com/io-nexus/hysteria-rs-docs)公开，程序源码仓库非公开。

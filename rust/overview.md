@@ -81,4 +81,4 @@ async fn run_server(root: &std::path::Path) -> Result<(), Box<dyn std::error::Er
 
 界面提供取消按钮时，用 `connect_until(&target, mode, cancel)`，其中 `cancel` 是完成后返回 `()` 的 Future。`LinkError::Network` 可逐项查看失败路径和阶段；`Trust` 与 `Unauthorized` 需要用户核实身份或授权，不能忽略。`Cancelled` 表示调用方已取消，不要立即自动重试。
 
-如果已有认证过的消息通道，可以让它参与[候选地址交换](./signaling.md)。
+如果已有认证过的消息通道，可以让它参与[候选地址交换](./signaling.md)。如果通道是 SSH exec，还可以[通过 SSH 配对与临时建连](./ssh.md)，不必先把邀请保存成文件。

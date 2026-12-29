@@ -8,6 +8,8 @@
 | `realms` | 会合配置、可用的 STUN 与 UDP 路径 | 只尝试打洞，适合单独验收 Realms |
 | `auto`（默认） | 至少有一种可用配置 | 并行尝试已配置的路径，保留最先成功的连接 |
 
+这里的 `auto` **只在 QUIC 路径中选择**，不会在 UDP 不通时直接拨目标服务的 TCP 端口。以 [eShell](https://eshell.io.nexus/eshell/hysteria#modes) 为例，「Hysteria 自动」遵循这个规则；「智能连接」才允许应用另选 TCP。已有 SSH 连接还可以作为[临时打洞的信令通道](../rust/ssh.md)，不要求部署 Realms。
+
 ## 怎样提供直连地址？
 
 `server run --listen` 决定实际绑定的 UDP 地址；`server add-device --direct` 把**从客户端看得见的地址**写入邀请。它们不一定相同。例如路由器把公网 UDP 端口映射到内网主机时，客户端需要的是映射后的入口。`0.0.0.0` 只能用来监听，不能当作对端地址。
