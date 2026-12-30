@@ -27,7 +27,8 @@ hysteria-rs server set-rendezvous <地址> [--rendezvous-token-file <文件>]
 ## 通过 SSH 配对 {#setup}
 
 ```text
-hysteria-rs server setup --json [--existing | --temporary]
+hysteria-rs server setup --json [--existing]
+hysteria-rs server setup --json --temporary [--listen <IP:端口>] [运行参数]
 hysteria-rs server status [--json]
 ```
 
@@ -39,6 +40,8 @@ hysteria-rs server status [--json]
 | `setup --json --existing` | 只加载已有身份，缺失即失败 | 已有服务；不启动或重启它 |
 | `setup --json --temporary` | 每次新建临时身份，不使用常驻配对库 | 本命令启动，收到标准输入 EOF 后退出 |
 
+临时模式默认绑定 `0.0.0.0:<请求中的 udp_port>`，端口 `0` 由系统分配。`--listen` 覆盖绑定地址和端口，邀请使用请求中的 `direct_host` 和实际监听端口。地址必须属于本机；绑定失败不会自动改为监听所有接口。管理网受限时可[固定接口和端口](../rust/ssh.md#restricted)。
+
 `status --json` 读取指定状态目录中的身份，返回协议版本 `v`、程序版本 `version`、`device_id`、证书指纹 `certificate`、`auth_mode`、`realm_configured` 和 `active_devices`。后者是未撤销的授权数量，不是在线连接数。**能读到身份不代表服务在运行**，也不代表 Realms 注册或 UDP 握手成功。
 
 ## 运行服务
@@ -47,6 +50,7 @@ hysteria-rs server status [--json]
 hysteria-rs server run [--listen <IP:端口>] [--no-realm] [--tcp-only]
                        [--stun <主机:端口>] [--no-host-candidates]
                        [--heartbeat-secs <秒>] [--allow <目标>] [--obfs-file <文件>]
+                       [运行参数]
 ```
 
 | 选项 | 说明 |
@@ -59,6 +63,37 @@ hysteria-rs server run [--listen <IP:端口>] [--no-realm] [--tcp-only]
 | `--heartbeat-secs` | 覆盖心跳间隔，默认按会合服务返回的会话有效期计算。 |
 | `--allow` | 共享密码模式下的服务端目标列表。设备模式应在签发时指定。 |
 | `--obfs-file` | 从文件读取 Salamander 密钥；对应的客户端邀请也要使用相同设置。不能代替认证。 |
+
+## 资源档位与运行参数 {#resources}
+
+以下选项用于 `server run` 和 `server setup --json --temporary`，**不能加到只做持久配对的 `setup` 命令上**。本节对应 `84b2b2a`。旧版请分别检查 `server run --help` 和 `server setup --help`，必须限制资源时先确认程序支持对应选项。
+
+例如，已有设备身份且只需在本机测试 SSH 转发时，先确认 UDP 8443 空闲，再在同一状态目录启动：
+
+```sh
+hysteria-rs server run --listen 127.0.0.1:8443 --no-realm --tcp-only \
+  --profile light --max-connections 4 --gso auto --resource-stats
+```
+
+这个例子只接受本机连接。`--tcp-only` 不会把已有授权收窄到 SSH；要限制目的端口，应核对设备的允许列表。`--profile` 改变工作线程和单条 QUIC 连接的窗口，不自动设置连接数或退出时间。
+
+| `--profile` | Tokio 工作线程 | 单流 / 整条连接接收窗口 | 发送窗口 | 入站双向流上限 |
+| --- | --- | --- | --- | --- |
+| `minimal` | 1 | 256 KiB / 1 MiB | 1 MiB | 8 |
+| `light` | 2 | 1 MiB / 4 MiB | 4 MiB | 32 |
+| `standard`（默认） | 运行时默认 | 8 MiB / 20 MiB | Quinn 默认 | 1024 |
+| `performance` | 运行时默认 | 16 MiB / 64 MiB | 64 MiB | 2048 |
+
+小窗口可降低高并发时的内存压力，也可能降低高延迟线路的吞吐。窗口不是预分配量或进程内存上限，工作线程数也不是进程总线程数。所有档位配对时仍需约 19 MiB 的 Argon2id 工作区。可先按每次 `minimal` 配对预留至少 48 MiB 可用内存，再另计内存盘上的程序、其他进程和并发负载。这是规划参考，不是 CLI 启动门槛；[eShell 的自动选档](https://eshell.io.nexus/eshell/hysteria#resources)会额外检查资源。
+
+| 运行参数 | 默认与作用 |
+| --- | --- |
+| `--max-connections N` | 默认不另设上限。限制同时打开的 QUIC 连接，含握手中和正在关闭的连接；待处理的 Initial 队列也限制为 N。不是 SSH 标签数或流数。 |
+| `--idle-exit-secs N` | 默认不按空闲时间退出。连续 N 秒没有**已认证连接**时退出。已认证连接即使没有输入也算在线；只有未完成的握手不能延长存活。 |
+| `--gso auto\|on\|off` | 默认允许系统支持的 UDP 分段卸载（GSO），并非 `auto`。`auto` 依据本机隧道特征判断，`off` 禁用。`--no-gso` 等效于 `--gso off`，不可与 `--gso` 并用。见[隧道丢包排查](../network/troubleshooting.md#gso)。 |
+| `--resource-stats` | 启动后及每 10 秒向标准错误写一行 `resources ` 加 JSON，报告档位、工作线程数、开放和已认证连接数、当前和峰值常驻内存（KiB）及总线程数。无法读取的 procfs 指标为 `null`。 |
+
+两个数字上限均需正整数。临时服务启用空闲退出时，等待第一行请求也有时限，返回 `Ready` 后重新计时。收到标准输入 EOF 会立即开始退出，即使仍有客户端。`server run` 不依赖标准输入，若交给进程管理器常驻，不要误设会触发反复重启的空闲退出策略。
 
 ## 授权设备
 

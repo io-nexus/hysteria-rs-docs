@@ -19,6 +19,22 @@
 
 拥塞控制根据网络反馈决定发送节奏。`client.info().tx_bps` 为 `0` 时使用 BBR，协商出非零速率时使用 Brutal。这里的速率单位是**字节每秒**，不是比特每秒。`ClientConfig` 的 `tx_bps`、`rx_bps` 是库参数，不是 CLI 的限速参数。
 
+## 嵌入式服务的连接上限和退出 {#limits}
+
+[在应用内启动服务端](./overview.md#在应用内启动服务端)时，`ServeOptions::max_connections` 默认是 `None`。设为 `Some(2)` 可限制同时打开的 QUIC 连接数，握手也占名额。同一条连接上的多个 TCP 流不各占一个连接名额。需要禁用 UDP 分段卸载时，设置 `opts.quic.enable_gso = false`。命令行的[资源档位](../cli/server.md#resources)不会自动应用到库调用。
+
+对上例的 `server` 句柄，`server.server.open_connections()` 返回开放连接数，`server.server.sessions().authenticated_count()` 返回已认证连接数。若应用希望连续 90 秒没有已认证连接时停止服务，可用以下片段替换上例中单独等待 Ctrl+C 的那一行：
+
+```rust
+let sessions = server.server.sessions();
+tokio::select! {
+    result = tokio::signal::ctrl_c() => result?,
+    _ = sessions.wait_idle(std::time::Duration::from_secs(90)) => {},
+}
+```
+
+每个服务只安排一个任务等待 `wait_idle`，之后仍调用 `server.shutdown().await`。这里的空闲指没有已认证连接，不是 QUIC 的网络空闲超时，也不是用户多久没有输入。
+
 ## 先定位慢在哪里
 
 1. 先看[探测报告](../cli/client.md#report)的建连与传输时间。若主要耗时是 `stun_ms`，调整接收窗口不会加快地址发现。

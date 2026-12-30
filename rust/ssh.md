@@ -12,6 +12,19 @@
 
 原 SSH 负责启动程序、配对和交换候选地址，不转发新连接的终端数据。临时服务本身就能应答[应用信令](./signaling.md)，不需要独立的 eShell Server 或 Realms。两端仍需要可用的 UDP 路径。若已部署常驻服务，需要跨网络发现对端，可改用 [Realms](../network/realms.md)。
 
+## 小内存主机和固定 UDP 入口 {#restricted}
+
+在 `hysteria-rs` 源码根目录运行 `cargo build --locked --profile ssh -p hysteria-rs`，本机构建产物是 `target/ssh/hysteria-rs`。这里的 `ssh` 是减小程序体积的 **Cargo 构建配置**，与下面的运行参数 `--profile minimal` 不同。选择与远端架构、系统库兼容的程序；远端不需要安装 Rust。
+
+如果管理网只允许一个 UDP 端口，应用可在**已验证、非 PTY 的 SSH exec 通道**执行以下命令。将示例地址替换为该主机实际持有的管理地址，并只允许预期来源访问该端口：
+
+```sh
+hysteria-rs server setup --json --temporary --listen 192.0.2.10:8443 \
+  --profile minimal --max-connections 2 --idle-exit-secs 90 --gso auto
+```
+
+这条命令仍需应用发送下一节的 `Setup`。`--listen` 只决定本地 UDP 绑定，不改变 SSH 目标或 `direct_host`。固定端口已被占用时，优先核对并复用原有连接，不要再启动第二个监听者。没有已认证连接时，示例中的进程最多空等 90 秒；正常关闭仍需发送 EOF。详见[资源档位与运行参数](../cli/server.md#resources)。
+
 ## 交换一行请求和一行响应
 
 1. 核实原 SSH 主机密钥并完成用户认证。另开不分配 PTY 的 exec 通道执行[服务端命令](../cli/server.md#setup)，不要在交互 Shell 里模拟键入。标准错误与协议流分开，禁止记录原始收发内容。
@@ -70,7 +83,7 @@ where
 
 拿到 `(control, conn)` 后，用 `conn.client.tcp(&format!("127.0.0.1:{ssh_port}")).await?` 打开授权的字节流，交给 SSH 客户端进行新的握手和登录。**临时连接的主机密钥必须和原 SSH 一致**。不要把证书固定或 SSH 标识行当成 SSH 主机验证，也不要向 sshd 发送 `client probe` 的随机测试数据。
 
-在最后一个使用者离开后关闭 QUIC，再调用 `control.shutdown().await?`，确保远端收到标准输入 EOF。错误或取消时也要关闭 exec 通道。提前丢弃它会结束临时服务，即便胜出的是 UDP 直连。临时邀请无需导入本地配对库。
+最后一个使用者离开后，先关闭 QUIC，再用 `control.shutdown().await?` 关闭写端，向远端发送 EOF。**写端关闭不代表远端已经清理完毕**。保留 SSH 控制连接，在有限时间内等待读端结束或远端命令退出，再释放连接。错误或取消时也要关闭 exec 通道。提前丢弃它会结束临时服务，即便胜出的是 UDP 直连。临时邀请无需导入本地配对库。
 
 ## 长期使用：把配对与启动分开
 
@@ -78,4 +91,10 @@ where
 - **只配对已有服务**：调用 `server setup --json --existing`。找不到原身份时停止，不会自动初始化替代身份。两种持久模式在响应后都可关闭控制通道。
 - **响应丢失或超时**：不要盲目重试。每次成功的请求都会创建新的设备授权。先用相同状态目录执行 `server status --json`、`server devices`，核对身份和授权，再决定是否撤销多余设备。服务是否运行要另查进程、监听和实际连接。
 
-eShell 将常驻服务交给 Linux 用户级 systemd 管理。它在原 SSH 会话中完成配对和测试，下次连接才使用新设置。终端、SFTP、tmux 和端口转发仍由 SSH 提供，不需要为每种功能单独运行代理。
+## eShell 如何选择服务端 {#eshell}
+
+未预配对时，[智能连接](https://eshell.io.nexus/eshell/hysteria#smart)先经 SSH 检查身份和资源，匹配已有配对时复用授权。首次启用临时服务需要确认，常驻安装需要二次确认。智能连接成功后在同一标签重新验证 SSH；从已登录标签手动试用则新开标签。终端、SFTP、tmux 和端口转发仍由 SSH 提供。
+
+- [使用跳板机](https://eshell.io.nexus/eshell/hysteria#jump)时，默认不绕过跳板。若加速跳板机，授权目标是跳板机本机的 SSH 端口，后续经 SSH 转发到内网目标。只有明确选择加速目标时，QUIC 才直接到目标主机。
+- 常驻服务可由 Linux 用户级 systemd 管理，或由已登录 root 的 OpenWrt/Kwrt 使用 procd 管理。macOS 支持状态检查和临时启动，不安装常驻服务。
+- [Hysteria 设备](https://eshell.io.nexus/eshell/hysteria#devices)可查看设备 ID、证书指纹和关联会话。移除本地配对不是撤销远端授权；要撤销请在对应服务端核对客户端 ID 后使用 [`server revoke`](../guide/pairing.md#revoke)。
